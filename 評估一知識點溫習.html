@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>評估一考前大衝刺</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0f9ff;
+        }
+        .drag-item {
+            cursor: grab;
+            transition: all 0.2s;
+        }
+        .drag-item:active {
+            cursor: grabbing;
+        }
+        .drop-zone {
+            min-height: 60px;
+            transition: background-color 0.3s;
+        }
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            animation: fall 3s linear forwards;
+            z-index: 100;
+        }
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div id="app" class="max-w-3xl mx-auto bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-yellow-400">
+        <!-- Progress and Timer -->
+        <div class="bg-yellow-400 p-4 flex justify-between items-center text-blue-900 font-bold">
+            <div id="timer-display" class="text-xl">⏱️ 剩餘時間: 120s</div>
+            <div id="score-display" class="text-xl">⭐ 分數: 0</div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div id="game-container" class="p-6">
+            <!-- Start Screen -->
+            <div id="start-screen" class="text-center py-10">
+                <h1 class="text-4xl font-extrabold text-blue-600 mb-6">評估一考前大衝刺 📚</h1>
+                <p class="text-gray-600 mb-8 text-lg">選擇你的冒險隊友，開始最終挑戰！</p>
+                <div class="grid grid-cols-4 gap-4 mb-8">
+                    <button onclick="selectAvatar('🐱')" class="avatar-btn p-4 rounded-2xl hover:bg-yellow-100 border-2 border-transparent focus:border-yellow-500 text-5xl transition">🐱</button>
+                    <button onclick="selectAvatar('🐶')" class="avatar-btn p-4 rounded-2xl hover:bg-yellow-100 border-2 border-transparent focus:border-yellow-500 text-5xl transition">🐶</button>
+                    <button onclick="selectAvatar('🐰')" class="avatar-btn p-4 rounded-2xl hover:bg-yellow-100 border-2 border-transparent focus:border-yellow-500 text-5xl transition">🐰</button>
+                    <button onclick="selectAvatar('🦊')" class="avatar-btn p-4 rounded-2xl hover:bg-yellow-100 border-2 border-transparent focus:border-yellow-500 text-5xl transition">🦊</button>
+                </div>
+                <button id="start-btn" disabled onclick="startGame()" class="bg-blue-500 text-white px-12 py-4 rounded-full text-2xl font-bold opacity-50 cursor-not-allowed hover:bg-blue-600 shadow-lg transition">立即開始！</button>
+            </div>
+
+            <!-- Level 1: Imperative Sentences -->
+            <div id="level-1" class="hidden">
+                <h2 class="text-2xl font-bold text-orange-500 mb-4 flex items-center">
+                    <span class="mr-2">第一關：</span> 語氣辨辨辨 (祈使句)
+                </h2>
+                <p class="mb-6 text-gray-700">判斷下列句子的語氣（請求、命令、禁止、勸告）：</p>
+                <div id="imperative-content" class="space-y-6"></div>
+            </div>
+
+            <!-- Level 2a: Letter Component Match -->
+            <div id="level-2a" class="hidden">
+                <h2 class="text-2xl font-bold text-green-500 mb-4">第二關(上)：書信格式知多少</h2>
+                <p class="mb-6 text-gray-700">將正確的格式名稱，拖到對應的書信位置：</p>
+                <div id="match-source" class="flex flex-wrap gap-2 mb-6 p-4 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300"></div>
+                <div class="bg-amber-50 p-6 rounded-xl border-2 border-amber-200">
+                    <div class="drop-zone border-b-2 border-amber-300 mb-4 pb-1" data-type="收信人">（請放入正確格式名）親愛的小明：</div>
+                    <div class="drop-zone border-b-2 border-amber-300 mb-4 pb-1 text-right" data-type="問候語">（請放入正確格式名）你最近好嗎？</div>
+                    <div class="drop-zone border-b-2 border-amber-300 mb-4 pb-1 min-h-[80px]" data-type="正文">（請放入正確格式名）下星期就是學校的運動會了，我感到非常興奮...</div>
+                    <div class="drop-zone border-b-2 border-amber-300 mb-4 pb-1" data-type="祝頌語">祝<br>生活愉快（請放入正確格式名）</div>
+                    <div class="text-right space-y-2">
+                        <div class="drop-zone border-b-2 border-amber-300 inline-block min-w-[150px]" data-type="自稱及姓名">（請放入正確格式名）好朋友 偉文 敬上</div><br>
+                        <div class="drop-zone border-b-2 border-amber-300 inline-block min-w-[150px]" data-type="日期">（請放入正確格式名）二零二五年六月一日</div>
+                    </div>
+                </div>
+                <button onclick="checkLetterMatch()" class="mt-6 w-full bg-green-500 text-white py-3 rounded-xl font-bold text-xl hover:bg-green-600">檢查位置</button>
+            </div>
+
+            <!-- Level 2b: Letter Ordering -->
+            <div id="level-2b" class="hidden">
+                <h2 class="text-2xl font-bold text-green-500 mb-4">第二關(下)：書信拼圖大挑戰</h2>
+                <p class="mb-4 text-gray-700">請將混亂的書信組件按正確順序排好：</p>
+                <div id="letter-source" class="flex flex-wrap gap-2 mb-6 p-4 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300 min-h-[100px]"></div>
+                <div id="letter-target" class="space-y-2">
+                    <div class="drop-zone bg-white border-2 border-gray-200 rounded-lg p-3 text-center text-gray-400 italic" data-index="0">1. (收信人)</div>
+                    <div class="drop-zone bg-white border-2 border-gray-200 rounded-lg p-3 text-center text-gray-400 italic" data-index="1">2. (問候語)</div>
+                    <div class="drop-zone bg-white border-2 border-gray-200 rounded-lg p-3 text-center text-gray-400 italic" data-index="2">3. (正文)</div>
+                    <div class="drop-zone bg-white border-2 border-gray-200 rounded-lg p-3 text-center text-gray-400 italic" data-index="3">4. (祝頌語)</div>
+                    <div class="drop-zone bg-white border-2 border-gray-200 rounded-lg p-3 text-center text-gray-400 italic" data-index="4">5. (自稱及姓名)</div>
+                    <div class="drop-zone bg-white border-2 border-gray-200 rounded-lg p-3 text-center text-gray-400 italic" data-index="5">6. (日期)</div>
+                </div>
+                <button onclick="checkLetterOrder()" class="mt-6 w-full bg-green-500 text-white py-3 rounded-xl font-bold text-xl hover:bg-green-600">提交排序</button>
+            </div>
+
+            <!-- Level 3: Appellations Match -->
+            <div id="level-3" class="hidden">
+                <h2 class="text-2xl font-bold text-purple-500 mb-4">第三關：稱謂連連看</h2>
+                <p class="mb-6 text-gray-700">匹配正確的「收信人」與「自稱」：</p>
+                <div class="flex justify-between gap-6 md:gap-10">
+                    <div id="appellation-left" class="flex-1 space-y-4"></div>
+                    <div id="appellation-right" class="flex-1 space-y-4"></div>
+                </div>
+            </div>
+
+            <!-- Result Screen -->
+            <div id="result-screen" class="hidden text-center py-10">
+                <h2 class="text-4xl font-bold text-blue-600 mb-4">挑戰成功！</h2>
+                <div id="final-avatar" class="text-6xl mb-4"></div>
+                <p id="final-score" class="text-3xl font-bold text-yellow-600 mb-6"></p>
+                <p id="evaluation" class="text-xl text-gray-600 mb-8"></p>
+                
+                <div id="wrong-list-container" class="text-left mb-8 hidden">
+                    <h3 class="font-bold text-red-500 mb-2">💡 重點溫習建議：</h3>
+                    <ul id="wrong-list" class="bg-red-50 p-4 rounded-xl text-sm list-disc list-inside space-y-1"></ul>
+                </div>
+
+                <button onclick="location.reload()" class="bg-blue-500 text-white px-8 py-3 rounded-full font-bold hover:bg-blue-600 transition shadow-lg">再挑戰一次</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="feedback" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 hidden z-50">
+        <div class="bg-white rounded-2xl p-8 shadow-2xl border-4 flex flex-col items-center">
+            <div id="feedback-icon" class="text-6xl mb-4"></div>
+            <div id="feedback-msg" class="text-2xl font-bold"></div>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            avatar: '',
+            score: 0,
+            timeLeft: 150,
+            timer: null,
+            wrongAnswers: [],
+            selectedLeft: null,
+            matchesFound: 0,
+            draggedId: null
+        };
+
+        // Expanded Question Banks
+        const imperativeQuestions = [
+            { q: "請你幫我拿那本書好嗎？", a: "請求" },
+            { q: "不准在此處亂丟垃圾！", a: "禁止" },
+            { q: "你還是多吃點蔬菜吧，對身體好。", a: "勸告" },
+            { q: "立正，向右看齊！", a: "命令" },
+            { q: "這裡嚴禁玩火，非常危險。", a: "禁止" },
+            { q: "麻煩你遞給我一支筆。", a: "請求" },
+            { q: "快點把房間收拾乾淨！", a: "命令" },
+            { q: "休息一下吧，你已經讀很久書了。", a: "勸告" },
+            { q: "嚴禁在校園內奔跑。", a: "禁止" },
+            { q: "大家保持安靜，聽我指揮！", a: "命令" }
+        ].sort(() => Math.random() - 0.5).slice(0, 6);
+
+        const letterParts = [
+            { id: 'p1', text: "親愛的祖父：", order: 0 },
+            { id: 'p2', text: "您最近身體好嗎？", order: 1 },
+            { id: 'p3', text: "農曆新年快到了，我們一家會回來給您拜年。", order: 2 },
+            { id: 'p4', text: "祝\n身體健康", order: 3 },
+            { id: 'p5', text: "孫兒 志明 敬上", order: 4 },
+            { id: 'p6', text: "二零二五年一月十五日", order: 5 }
+        ];
+
+        const formatLabels = ["收信人", "問候語", "正文", "祝頌語", "自稱及姓名", "日期"];
+
+        const appellations = [
+            { left: "外公", right: "外孫/外孫女" },
+            { left: "老師", right: "學生" },
+            { left: "同學", right: "同學" },
+            { left: "祖母", right: "孫兒/孫女" },
+            { left: "阿姨", right: "姨甥/姨甥女" },
+            { left: "伯父", right: "姪兒/姪女" },
+            { left: "陳校長", right: "學生" },
+            { left: "表哥", right: "表弟/表妹" }
+        ].sort(() => Math.random() - 0.5).slice(0, 6);
+
+        function selectAvatar(icon) {
+            state.avatar = icon;
+            document.querySelectorAll('.avatar-btn').forEach(btn => btn.classList.remove('bg-yellow-200', 'border-yellow-500'));
+            event.currentTarget.classList.add('bg-yellow-200', 'border-yellow-500');
+            const startBtn = document.getElementById('start-btn');
+            startBtn.disabled = false;
+            startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('level-1').classList.remove('hidden');
+            startTimer();
+            renderLevel1();
+        }
+
+        function startTimer() {
+            state.timer = setInterval(() => {
+                state.timeLeft--;
+                document.getElementById('timer-display').innerText = `⏱️ 剩餘時間: ${state.timeLeft}s`;
+                if (state.timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        function showFeedback(isCorrect, msg) {
+            const fb = document.getElementById('feedback');
+            const icon = document.getElementById('feedback-icon');
+            const m = document.getElementById('feedback-msg');
+            fb.classList.remove('hidden');
+            if (isCorrect) {
+                icon.innerText = '✅';
+                m.innerText = msg || '太棒了！';
+                m.className = 'text-2xl font-bold text-green-600';
+                fb.firstChild.className = 'bg-white rounded-2xl p-8 shadow-2xl border-4 border-green-500 flex flex-col items-center';
+            } else {
+                icon.innerText = '❌';
+                m.innerText = msg || '加油，再試一次！';
+                m.className = 'text-2xl font-bold text-red-600';
+                fb.firstChild.className = 'bg-white rounded-2xl p-8 shadow-2xl border-4 border-red-500 flex flex-col items-center';
+            }
+            setTimeout(() => fb.classList.add('hidden'), 1000);
+        }
+
+        // --- LEVEL 1 Logic ---
+        function renderLevel1() {
+            const container = document.getElementById('imperative-content');
+            imperativeQuestions.forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.className = "p-4 bg-blue-50 rounded-2xl border-2 border-blue-100";
+                div.innerHTML = `
+                    <p class="text-lg font-bold mb-3">${idx+1}. 「${item.q}」</p>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                        ${['請求', '命令', '禁止', '勸告'].map(type => `
+                            <button onclick="checkImperative(this, '${type}', '${item.a}', '${item.q}')" 
+                                    class="py-2 px-3 bg-white border border-blue-200 rounded-lg hover:bg-blue-500 hover:text-white transition">
+                                ${type}
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        let level1Answers = 0;
+        function checkImperative(btn, selected, correct, questionText) {
+            const parent = btn.parentElement;
+            if (parent.dataset.answered) return;
+            if (selected === correct) {
+                state.score += 10;
+                btn.className = "py-2 px-3 bg-green-500 text-white rounded-lg";
+                showFeedback(true);
+            } else {
+                btn.className = "py-2 px-3 bg-red-500 text-white rounded-lg shake";
+                state.wrongAnswers.push(`祈使句語氣：${questionText} (正確應為${correct})`);
+                showFeedback(false);
+            }
+            parent.dataset.answered = true;
+            document.getElementById('score-display').innerText = `⭐ 分數: ${state.score}`;
+            level1Answers++;
+            if (level1Answers === imperativeQuestions.length) {
+                setTimeout(() => {
+                    document.getElementById('level-1').classList.add('hidden');
+                    document.getElementById('level-2a').classList.remove('hidden');
+                    initLevel2a();
+                }, 1200);
+            }
+        }
+
+        // --- LEVEL 2a Logic (Match Format Labels) ---
+        function initLevel2a() {
+            const source = document.getElementById('match-source');
+            [...formatLabels].sort(() => Math.random() - 0.5).forEach(label => {
+                const el = document.createElement('div');
+                el.className = "drag-item bg-white shadow-md p-2 px-4 rounded-full border border-green-200 font-bold text-green-700";
+                el.draggable = true;
+                el.innerText = label;
+                el.addEventListener('dragstart', e => {
+                    state.draggedId = label;
+                    e.dataTransfer.setData('text', label);
+                });
+                source.appendChild(el);
+            });
+
+            document.querySelectorAll('#level-2a .drop-zone').forEach(zone => {
+                zone.addEventListener('dragover', e => e.preventDefault());
+                zone.addEventListener('drop', e => {
+                    e.preventDefault();
+                    const label = e.dataTransfer.getData('text');
+                    zone.innerText = label;
+                    zone.dataset.current = label;
+                    zone.classList.add('bg-green-100', 'text-green-800', 'font-bold');
+                });
+            });
+        }
+
+        function checkLetterMatch() {
+            let correctCount = 0;
+            const zones = document.querySelectorAll('#level-2a .drop-zone');
+            zones.forEach(zone => {
+                if (zone.dataset.current === zone.dataset.type) {
+                    correctCount++;
+                    zone.classList.add('border-green-600');
+                } else {
+                    zone.classList.add('border-red-500', 'shake');
+                }
+            });
+
+            if (correctCount === formatLabels.length) {
+                state.score += 30;
+                showFeedback(true, "格式認知滿分！");
+                setTimeout(() => {
+                    document.getElementById('level-2a').classList.add('hidden');
+                    document.getElementById('level-2b').classList.remove('hidden');
+                    initLevel2b();
+                }, 1200);
+            } else {
+                state.wrongAnswers.push("書信各部分位置名稱不熟悉");
+                showFeedback(false, "檢查一下格式名稱對不對？");
+            }
+            document.getElementById('score-display').innerText = `⭐ 分數: ${state.score}`;
+        }
+
+        // --- LEVEL 2b Logic (Ordering) ---
+        function initLevel2b() {
+            const source = document.getElementById('letter-source');
+            source.innerHTML = '';
+            [...letterParts].sort(() => Math.random() - 0.5).forEach(part => {
+                const el = document.createElement('div');
+                el.className = "drag-item bg-white shadow p-3 rounded-lg border border-gray-200 text-sm font-medium";
+                el.draggable = true;
+                el.innerText = part.text;
+                el.dataset.order = part.order;
+                el.addEventListener('dragstart', e => e.dataTransfer.setData('text', part.order));
+                source.appendChild(el);
+            });
+
+            document.querySelectorAll('#letter-target .drop-zone').forEach(zone => {
+                zone.addEventListener('dragover', e => e.preventDefault());
+                zone.addEventListener('drop', e => {
+                    e.preventDefault();
+                    const order = e.dataTransfer.getData('text');
+                    const draggedEl = document.querySelector(`[data-order="${order}"]`);
+                    if (zone.children.length > 0) source.appendChild(zone.children[0]);
+                    zone.innerHTML = '';
+                    zone.appendChild(draggedEl);
+                    zone.classList.remove('text-gray-400', 'italic');
+                });
+            });
+        }
+
+        function checkLetterOrder() {
+            let correctCount = 0;
+            const zones = document.querySelectorAll('#letter-target .drop-zone');
+            zones.forEach(zone => {
+                const item = zone.children[0];
+                if (item && parseInt(item.dataset.order) === parseInt(zone.dataset.index)) {
+                    correctCount++;
+                }
+            });
+
+            if (correctCount === 6) {
+                state.score += 40;
+                showFeedback(true, "書信拼圖完美！");
+                setTimeout(() => {
+                    document.getElementById('level-2b').classList.add('hidden');
+                    document.getElementById('level-3').classList.remove('hidden');
+                    initLevel3();
+                }, 1200);
+            } else {
+                state.wrongAnswers.push("書信順序排列錯誤");
+                showFeedback(false);
+            }
+            document.getElementById('score-display').innerText = `⭐ 分數: ${state.score}`;
+        }
+
+        // --- LEVEL 3 Logic ---
+        function initLevel3() {
+            const leftContainer = document.getElementById('appellation-left');
+            const rightContainer = document.getElementById('appellation-right');
+            const shuffledLeft = [...appellations].sort(() => Math.random() - 0.5);
+            const shuffledRight = [...appellations].sort(() => Math.random() - 0.5);
+
+            shuffledLeft.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = "w-full p-4 bg-white border-2 border-purple-200 rounded-xl hover:border-purple-500 transition font-bold";
+                btn.innerText = item.left;
+                btn.onclick = () => selectApp(btn, 'left', item.left);
+                leftContainer.appendChild(btn);
+            });
+
+            shuffledRight.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = "w-full p-4 bg-white border-2 border-purple-200 rounded-xl hover:border-purple-500 transition font-bold";
+                btn.innerText = item.right;
+                btn.onclick = () => selectApp(btn, 'right', item.right);
+                rightContainer.appendChild(btn);
+            });
+        }
+
+        function selectApp(btn, side, value) {
+            if (btn.disabled) return;
+            if (side === 'left') {
+                document.querySelectorAll('#appellation-left button').forEach(b => b.classList.remove('bg-purple-100', 'border-purple-600'));
+                btn.classList.add('bg-purple-100', 'border-purple-600');
+                state.selectedLeft = { btn, value };
+            } else {
+                if (!state.selectedLeft) return;
+                const pair = appellations.find(a => a.left === state.selectedLeft.value);
+                if (pair.right === value) {
+                    state.score += 10;
+                    state.selectedLeft.btn.className = "w-full p-4 bg-green-500 text-white rounded-xl opacity-50 cursor-not-allowed";
+                    btn.className = "w-full p-4 bg-green-500 text-white rounded-xl opacity-50 cursor-not-allowed";
+                    state.selectedLeft.btn.disabled = true;
+                    btn.disabled = true;
+                    state.matchesFound++;
+                    showFeedback(true);
+                } else {
+                    btn.classList.add('shake', 'border-red-500');
+                    setTimeout(() => btn.classList.remove('shake', 'border-red-500'), 500);
+                    state.wrongAnswers.push(`稱謂配對：${state.selectedLeft.value} 應對應 ${pair.right}`);
+                    showFeedback(false);
+                }
+                state.selectedLeft = null;
+                document.querySelectorAll('#appellation-left button').forEach(b => b.classList.remove('bg-purple-100', 'border-purple-600'));
+            }
+            document.getElementById('score-display').innerText = `⭐ 分數: ${state.score}`;
+            if (state.matchesFound === appellations.length) setTimeout(endGame, 1000);
+        }
+
+        function endGame() {
+            clearInterval(state.timer);
+            document.querySelectorAll('[id^="level-"]').forEach(l => l.classList.add('hidden'));
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-avatar').innerText = state.avatar;
+            document.getElementById('final-score').innerText = `總分：${state.score}`;
+            
+            let evalText = state.score >= 150 ? "卓越！你是中文大師！🏆" : (state.score >= 100 ? "很好！測驗一定沒問題！🌟" : "加油！再多練習幾次吧！💪");
+            document.getElementById('evaluation').innerText = evalText;
+
+            if (state.wrongAnswers.length > 0) {
+                const list = document.getElementById('wrong-list');
+                list.innerHTML = '';
+                [...new Set(state.wrongAnswers)].forEach(msg => {
+                    const li = document.createElement('li');
+                    li.innerText = msg;
+                    list.appendChild(li);
+                });
+                document.getElementById('wrong-list-container').classList.remove('hidden');
+            }
+            if (state.score >= 120) createConfetti();
+        }
+
+        function createConfetti() {
+            for (let i = 0; i < 60; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                c.style.animationDelay = Math.random() * 2 + 's';
+                document.body.appendChild(c);
+            }
+        }
+    </script>
+</body>
+</html>
